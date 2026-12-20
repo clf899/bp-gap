@@ -11,3 +11,18 @@ jobs:
           persist-credentials: false
       - run: node tests/engine.cjs
       - run: xcrun swiftc -swift-version 5 -parse-as-library -typecheck mac/BPGap.swift
+      - run: python3 tests/stats.py
+      - name: Build universal macOS app and check signature
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          BP_UNIVERSAL=1 bash scripts/build-mac.sh
+          codesign --verify --strict 'dist/BP Gap.app'
+          lipo -verify_arch arm64 x86_64 'dist/BP Gap.app/Contents/MacOS/BPGap'
+          ditto -c -k --sequesterRsrc --keepParent 'dist/BP Gap.app' dist/BP-Gap-macOS.zip
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: BP-Gap-macOS
+          path: dist/BP-Gap-macOS.zip
+          if-no-files-found: error
+          retention-days: 14

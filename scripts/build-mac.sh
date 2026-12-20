@@ -27,6 +27,13 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 </dict></plist>
 PLIST
 export MACOSX_DEPLOYMENT_TARGET=13.0
-xcrun swiftc -swift-version 5 -parse-as-library -O mac/BPGap.swift -o "$app/Contents/MacOS/BPGap"
+if [[ "${BP_UNIVERSAL:-0}" == "1" ]]; then
+  for arch in arm64 x86_64; do
+    xcrun swiftc -swift-version 5 -parse-as-library -O -target "${arch}-apple-macosx13.0" mac/BPGap.swift -o ".build/BPGap-$arch"
+  done
+  xcrun lipo -create .build/BPGap-arm64 .build/BPGap-x86_64 -output "$app/Contents/MacOS/BPGap"
+else
+  xcrun swiftc -swift-version 5 -parse-as-library -O mac/BPGap.swift -o "$app/Contents/MacOS/BPGap"
+fi
 codesign --force --sign - "$app"
 echo "$app"
